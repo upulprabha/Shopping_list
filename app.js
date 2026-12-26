@@ -32,7 +32,7 @@
   const embeddedSnap = SYNC.extractEmbeddedFromDoc(document, normItems, prune);
   const localRaw = (() => { try { return JSON.parse(safeGet(STORE_KEY) || safeGet(LEGACY_KEY) || "null"); } catch (e) { return null; } })();
   let showEmb = false, autoEmb = false;
-  const state = { lang:"si", userName: localRaw?String(localRaw.userName||""):"", items:[], deleted:[], hasUnsent:false, lastSavedBy:"", lastSavedAt:0, filter:"all", urgentAdd:false, showBought:false, showMiss:true };
+  const state = { lang:"si", mode:"plan", shopSub:"pending", userName: localRaw?String(localRaw.userName||""):"", items:[], deleted:[], hasUnsent:false, lastSavedBy:"", lastSavedAt:0, filter:"all", urgentAdd:false, showBought:false, showMiss:true };
   const lAt = localRaw ? (Number(localRaw.lastSavedAt)||0) : 0, eAt = embeddedSnap ? embeddedSnap.savedAt : 0;
 
   if (!localRaw && embeddedSnap) {
@@ -43,18 +43,18 @@
     Object.assign(state, { lang: embeddedSnap.lang, items: embeddedSnap.items, deleted: embeddedSnap.deleted, lastSavedBy: embeddedSnap.by, lastSavedAt: eAt });
     autoEmb = true;
   } else if (localRaw) {
-    Object.assign(state, { lang: localRaw.lang==="en"?"en":"si", items: normItems(localRaw.items), deleted: prune(localRaw.deleted), hasUnsent: Boolean(localRaw.hasUnsent), lastSavedBy: String(localRaw.lastSavedBy||""), lastSavedAt: lAt });
+    Object.assign(state, { lang: localRaw.lang==="en"?"en":"si", mode: localRaw.mode==="shop"?"shop":"plan", items: normItems(localRaw.items), deleted: prune(localRaw.deleted), hasUnsent: Boolean(localRaw.hasUnsent), lastSavedBy: String(localRaw.lastSavedBy||""), lastSavedAt: lAt });
     if (embeddedSnap && eAt > 0 && eAt < lAt && embeddedSnap.items.length > 0) showEmb = true;
   }
 
   const pickers = { add:{ unit:"", amt:"", custom:"", showCustom:false, elId:"addQtyPicker" }, edit:{ unit:"", amt:"", custom:"", showCustom:false, elId:"editQtyPicker" } };
   let parsedInc = null, reasonId = null, confirmCb = null, toastTm = null;
 
-  const persist = () => { state.deleted = prune(state.deleted); safeSet(STORE_KEY, JSON.stringify({ lang:state.lang, userName:state.userName, items:state.items, deleted:state.deleted, hasUnsent:state.hasUnsent, lastSavedBy:state.lastSavedBy, lastSavedAt:state.lastSavedAt })); };
+  const persist = () => { state.deleted = prune(state.deleted); safeSet(STORE_KEY, JSON.stringify({ lang:state.lang, mode:state.mode, userName:state.userName, items:state.items, deleted:state.deleted, hasUnsent:state.hasUnsent, lastSavedBy:state.lastSavedBy, lastSavedAt:state.lastSavedAt })); };
   if (autoEmb) persist();
   const saveUndo = (k) => safeSet(BACKUP_KEY, JSON.stringify({ labelKey:k||"labelReplace", at:Date.now(), items:state.items, deleted:state.deleted }));
   const loadUndo = () => { try { const b = JSON.parse(safeGet(BACKUP_KEY)||"null"); return b && Array.isArray(b.items) ? b : null; } catch (e) { return null; } };
-  const toast = (m) => { const el = $("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastTm); toastTm = setTimeout(() => el.classList.remove("show"), 2900); };
+  const toast = (m) => { const el = $("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastTm); toastTm = setTimeout(() => el.classList.remove("show"), 2600); };
   const ask = (msg, yes) => { $("confirmMessage").textContent = msg; $("confirmNoBtn").textContent = t().cancel; $("confirmYesBtn").textContent = t().okYes; confirmCb = yes; $("confirmModal").classList.add("show"); };
 
   function copyText(txt, msg) {
@@ -91,7 +91,7 @@
     el.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => stepQty(k, Number(b.dataset.st))));
     const clr = el.querySelector("[data-clr]"); if (clr) clr.addEventListener("click", () => { p.unit="";p.amt="";p.custom="";renderQty(k); });
     const tc = el.querySelector("[data-tc]"); if (tc) tc.addEventListener("click", () => { p.showCustom=!p.showCustom; renderQty(k); });
-    const ci = el.querySelector("[data-ci]"); if (ci) ci.addEventListener("input", () => { p.custom=ci.value; const w=el.querySelector(".qty-display"); const d=getQty(k); if(w) w.innerHTML=`<span>${tr.qtyLabel}</span>${d?`<span class="qty-pill">${esc(d)}</span>`:`<span style="font-weight:500;">${tr.qtyTapHint}</span>`}`; });
+    const ci = el.querySelector("[data-ci]"); if (ci) ci.addEventListener("input", () => { p.custom=ci.value; const w=el.querySelector(".qty-display"), d=getQty(k); if(w) w.innerHTML=`<span>${tr.qtyLabel}</span>${d?`<span class="qty-pill">${esc(d)}</span>`:`<span style="font-weight:500;">${tr.qtyTapHint}</span>`}`; });
   }
 
   function populateCats() {
@@ -102,7 +102,7 @@
   }
   function applyLang() {
     const tr = t(); document.documentElement.setAttribute("lang", state.lang);
-    const tx = { appTitle:tr.title, langBtn:state.lang==="si"?"EN":"සිං", lblQuickName:tr.lblQuickName, quickNameSaveBtn:tr.save, urgentToggleBtn:"⚡ "+tr.urgent, emptyText:tr.empty, requeueAllBtn:tr.requeueAll, clearBoughtBtn:tr.clearBought, openImportBtn:tr.openImport, openSendBtn:tr.openSend, syncTitle:tr.syncTitle, tabSend:tr.tabSend, tabImport:tr.tabImport, grpJsonTitle:tr.grpJsonTitle, grpJsonHint:tr.grpJsonHint, shareJsonBtn:tr.shareJsonBtn, downloadJsonBtn:tr.downloadJsonBtn, grpHtmlTitle:tr.grpHtmlTitle, grpHtmlHint:tr.grpHtmlHint, shareHtmlBtn:tr.shareHtmlBtn, downloadHtmlBtn:tr.downloadHtmlBtn, grpWaTitle:tr.grpWaTitle, lblIncludeReadable:tr.lblIncludeReadable, lblIncludeCode:tr.lblIncludeCode, longUrlWarn:tr.longUrlWarn, waSendLink:tr.waSendBtn, copyMsgBtn:tr.copyMsgBtn, syncCloseBtn:tr.close, grpFileImportTitle:tr.grpFileImportTitle, grpFileImportHint:tr.grpFileImportHint, pickImportFileBtn:tr.pickImportFileBtn, grpCodeImportTitle:tr.grpCodeImportTitle, importHint:tr.importHint, pasteBtn:tr.pasteBtn, replaceBtn:tr.replaceBtn, mergeBtn:tr.mergeBtn, reasonModalTitle:tr.reasonModalTitle, lblCommonReasons:tr.lblCommonReasons, lblCustomReason:tr.lblCustomReason, reasonToPendingBtn:tr.reasonToPending, reasonCancelBtn:tr.cancel, reasonSaveBtn:tr.reasonSave, editModalTitle:tr.editTitle, lblEditName:tr.lblItemName, lblEditCategory:tr.lblCat, lblEditNote:tr.lblNote, lblEditUrgent:tr.lblUrgent, editCancelBtn:tr.cancel, editSaveBtn:tr.save, settingsTitle:tr.settingsTitle, lblSettingsName:tr.lblSettingsName, settingsSaveNameBtn:tr.save, undoBtn:tr.undoBtn, clearAllBtn:tr.clearAllBtn, settingsCloseBtn:tr.close };
+    const tx = { appTitle:tr.title, langBtn:state.lang==="si"?"EN":"සිං", lblQuickName:tr.lblQuickName, quickNameSaveBtn:tr.save, modePlanBtn:tr.tabPlan, modeShopLabel:tr.tabShop, urgentToggleBtn:"⚡ "+tr.urgent, requeueAllBtn:tr.requeueAll, clearBoughtBtn:tr.clearBought, openImportBtn:tr.openImport, openSendBtn:tr.openSend, syncTitle:tr.syncTitle, tabSend:tr.tabSend, tabImport:tr.tabImport, grpJsonTitle:tr.grpJsonTitle, grpJsonHint:tr.grpJsonHint, shareJsonBtn:tr.shareJsonBtn, downloadJsonBtn:tr.downloadJsonBtn, grpHtmlTitle:tr.grpHtmlTitle, grpHtmlHint:tr.grpHtmlHint, shareHtmlBtn:tr.shareHtmlBtn, downloadHtmlBtn:tr.downloadHtmlBtn, grpWaTitle:tr.grpWaTitle, lblIncludeReadable:tr.lblIncludeReadable, lblIncludeCode:tr.lblIncludeCode, longUrlWarn:tr.longUrlWarn, waSendLink:tr.waSendBtn, copyMsgBtn:tr.copyMsgBtn, syncCloseBtn:tr.close, grpFileImportTitle:tr.grpFileImportTitle, grpFileImportHint:tr.grpFileImportHint, pickImportFileBtn:tr.pickImportFileBtn, grpCodeImportTitle:tr.grpCodeImportTitle, importHint:tr.importHint, pasteBtn:tr.pasteBtn, replaceBtn:tr.replaceBtn, mergeBtn:tr.mergeBtn, reasonModalTitle:tr.reasonModalTitle, lblCommonReasons:tr.lblCommonReasons, lblCustomReason:tr.lblCustomReason, reasonToPendingBtn:tr.reasonToPending, reasonCancelBtn:tr.cancel, reasonSaveBtn:tr.reasonSave, editModalTitle:tr.editTitle, lblEditName:tr.lblItemName, lblEditCategory:tr.lblCat, lblEditNote:tr.lblNote, lblEditUrgent:tr.lblUrgent, editCancelBtn:tr.cancel, editSaveBtn:tr.save, settingsTitle:tr.settingsTitle, lblSettingsName:tr.lblSettingsName, settingsSaveNameBtn:tr.save, undoBtn:tr.undoBtn, clearAllBtn:tr.clearAllBtn, settingsCloseBtn:tr.close };
     Object.keys(tx).forEach((id) => { $(id).textContent = tx[id]; });
     $("quickNameInput").placeholder = tr.quickNamePh; $("itemName").placeholder = tr.itemPh; $("itemNote").placeholder = tr.notePh;
     $("extraToggleBtn").textContent = $("extraRow").classList.contains("show") ? tr.hideNote : tr.addNote;
@@ -111,19 +111,31 @@
   }
 
   const markChanged = () => { state.hasUnsent=true; state.lastSavedAt=Date.now(); state.lastSavedBy=state.userName||state.lastSavedBy; persist(); render(); };
-  function renderCard(it, n) {
-    const c = getCat(it.cat), isP = it.status==="pending", isB = it.status==="bought", isM = it.status==="unavailable";
+
+  function renderCard(it, n, isShop) {
+    const tr = t(), c = getCat(it.cat), isP = it.status==="pending", isB = it.status==="bought", isM = it.status==="unavailable";
     const meta = [it.updatedBy && esc(it.updatedBy), it.updatedAt && fmtShort(it.updatedAt)].filter(Boolean).join(" • ");
-    const btns = isP ? `<button class="status-btn check" data-a="buy" type="button">✓</button><button class="status-btn miss-btn" data-a="miss" type="button">✕</button>` : isM ? `<button class="status-btn undo-btn" data-a="pending" type="button">↩</button><button class="status-btn check" data-a="buy" type="button">✓</button>` : `<button class="status-btn check checked" data-a="pending" type="button">✓</button>`;
-    return `<article class="item-card ${it.urgent&&isP?"urgent":""} ${isB?"bought":""} ${isM?"unavailable":""}" data-id="${esc(it.id)}"><div class="status-col">${btns}</div><div class="item-body"><div class="item-title-row"><span class="num-pill">#${n}</span><span class="item-name">${esc(it.name)}</span>${it.qty?`<span class="badge badge-qty">${esc(it.qty)}</span>`:""}${it.urgent&&isP?`<span class="badge badge-urgent">⚡ ${t().urgent}</span>`:""}<span class="badge badge-cat">${c.icon} ${c[state.lang]}</span></div>${isM?`<div class="reason-pill">⚠️ ${esc(it.reason||t().defaultMissReason)}</div>`:""}${it.note?`<div class="item-note">${esc(it.note)}</div>`:""}${meta?`<div class="item-meta">${meta}</div>`:""}</div><div class="item-actions">${isP?`<button class="mini-btn ${it.urgent?"urgent-on":""}" data-a="urgent" type="button">⚡</button>`:""}<button class="mini-btn" data-a="${isM?"miss":"edit"}" type="button">✏️</button><button class="mini-btn" data-a="del" type="button">🗑️</button></div></article>`;
+    const miniBtns = `${isP?`<button class="mini-btn ${it.urgent?"urgent-on":""}" data-a="urgent" type="button">⚡</button>`:""}<button class="mini-btn" data-a="${isM?"miss":"edit"}" type="button">✏️</button><button class="mini-btn" data-a="del" type="button">🗑️</button>`;
+    let actionRow = "";
+    if (isShop) {
+      actionRow = isP
+        ? `<div class="shop-btns"><button class="shop-act buy" data-a="buy" type="button">${tr.btnGotIt}</button><button class="shop-act miss" data-a="miss" type="button">${tr.btnMissed}</button></div>`
+        : isM
+        ? `<div class="shop-btns"><button class="shop-act back" data-a="pending" type="button">${tr.btnBackToBuy}</button><button class="shop-act buy" data-a="buy" type="button">${tr.btnGotIt}</button></div>`
+        : `<div class="shop-btns one"><button class="shop-act back" data-a="pending" type="button">${tr.btnBackToBuy}</button></div>`;
+    } else if (!isP) {
+      actionRow = `<div class="shop-btns one"><button class="shop-act back" data-a="pending" type="button">${tr.btnBackToBuy}</button></div>`;
+    }
+    return `<article class="item-card ${it.urgent&&isP?"urgent":""} ${isB?"bought":""} ${isM?"unavailable":""}" data-id="${esc(it.id)}"><div class="card-top"><div class="item-body"><div class="item-title-row"><span class="num-pill">#${n}</span><span class="item-name">${esc(it.name)}</span>${it.qty?`<span class="badge badge-qty">${esc(it.qty)}</span>`:""}${it.urgent&&isP?`<span class="badge badge-urgent">⚡ ${tr.urgent}</span>`:""}<span class="badge badge-cat">${c.icon} ${c[state.lang]}</span></div>${isM?`<div class="reason-pill">⚠️ ${esc(it.reason||tr.defaultMissReason)}</div>`:""}${it.note?`<div class="item-note">${esc(it.note)}</div>`:""}${meta?`<div class="item-meta">${meta}</div>`:""}</div><div class="item-actions ${isShop?"col":""}">${miniBtns}</div></div>${actionRow}</article>`;
   }
+
   function bindCards(el) {
     el.querySelectorAll(".item-card").forEach((card) => {
       const it = state.items.find((x) => x.id === card.dataset.id); if (!it) return;
       card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
         const a = b.dataset.a;
-        if (a==="buy") { it.status="bought"; it.reason=""; it.updatedAt=Date.now(); it.updatedBy=state.userName; markChanged(); }
-        else if (a==="pending") { it.status="pending"; it.reason=""; it.updatedAt=Date.now(); it.updatedBy=state.userName; markChanged(); }
+        if (a==="buy") { it.status="bought"; it.reason=""; it.updatedAt=Date.now(); it.updatedBy=state.userName; if(state.mode==="shop") toast(t().boughtToast(it.name)); markChanged(); }
+        else if (a==="pending") { it.status="pending"; it.reason=""; it.updatedAt=Date.now(); it.updatedBy=state.userName; if(state.mode==="shop") toast(t().requeuedToast(it.name)); markChanged(); }
         else if (a==="miss") openReason(it);
         else if (a==="urgent") { it.urgent=!it.urgent; it.updatedAt=Date.now(); it.updatedBy=state.userName; markChanged(); }
         else if (a==="edit") { $("editId").value=it.id; $("editName").value=it.name||""; $("editCategory").value=CAT_IDS.includes(it.cat)?it.cat:"g"; $("editNote").value=it.note||""; $("editUrgent").checked=Boolean(it.urgent); parseQty("edit",it.qty||""); renderQty("edit"); $("editModal").classList.add("show"); }
@@ -133,7 +145,7 @@
   }
 
   function render() {
-    const tr = t();
+    const tr = t(), isShop = state.mode === "shop";
     $("syncPill").textContent = state.lastSavedAt ? tr.lastSaved(state.lastSavedBy, fmtTime(state.lastSavedAt)) : tr.offlineReady;
     $("storageWarn").textContent = tr.storageWarn; $("storageWarn").classList.toggle("show", !storageOk);
     if (showEmb && embeddedSnap) {
@@ -144,9 +156,15 @@
 
     $("nameCard").classList.toggle("hidden", Boolean(state.userName));
     $("unsentDot").classList.toggle("show", state.hasUnsent);
+
     const pending = state.items.filter((i)=>i.status==="pending").sort((a,b)=>(Boolean(a.urgent)!==Boolean(b.urgent)?(a.urgent?-1:1):(b.updatedAt||0)-(a.updatedAt||0)));
     const missed = state.items.filter((i)=>i.status==="unavailable").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
     const bought = state.items.filter((i)=>i.status==="bought").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+
+    $("modePlanBtn").classList.toggle("active", !isShop);
+    $("modeShopBtn").classList.toggle("active", isShop);
+    $("shopBadge").textContent = pending.length;
+    $("shopBadge").classList.toggle("zero", pending.length === 0);
 
     if (state.hasUnsent && state.items.length > 0) {
       $("unsentBanner").innerHTML = `<span>${esc(tr.unsentSummary(bought.length, missed.length))}</span><button id="bSendBtn" class="btn btn-primary btn-sm" type="button">${esc(tr.sendNow)}</button>`;
@@ -154,27 +172,72 @@
       $("bSendBtn").addEventListener("click", () => { setTab("send"); $("syncModal").classList.add("show"); });
     } else $("unsentBanner").classList.remove("show");
 
+    // Toggle Plan vs Shop headers
+    $("summaryBar").classList.toggle("hidden", isShop);
+    $("addForm").classList.toggle("hidden", isShop);
+    $("shopHeader").classList.toggle("hidden", !isShop);
+
     $("summaryBar").innerHTML = `<div class="stat-card left"><div class="stat-label">${tr.statLeft}</div><div class="stat-value">${pending.length}</div></div><div class="stat-card bought"><div class="stat-label">${tr.statBought}</div><div class="stat-value">${bought.length}</div></div><div class="stat-card miss"><div class="stat-label">${tr.statMiss}</div><div class="stat-value">${missed.length}</div></div><div class="stat-card"><div class="stat-label">${tr.statTotal}</div><div class="stat-value">${state.items.length}</div></div>`;
-    const uc = pending.filter((i)=>i.urgent).length, cnt = {}; pending.forEach((i)=>{ cnt[i.cat]=(cnt[i.cat]||0)+1; });
-    let fh = `<button class="chip ${state.filter==="all"?"active":""}" data-f="all">${tr.all} (${pending.length})</button>`;
-    if (uc>0||state.filter==="urgent") fh += `<button class="chip urgent-chip ${state.filter==="urgent"?"active":""}" data-f="urgent">⚡ ${tr.urgent} (${uc})</button>`;
-    CATEGORIES.forEach((c) => { if (cnt[c.id]||state.filter===c.id) fh += `<button class="chip ${state.filter===c.id?"active":""}" data-f="${c.id}">${c.icon} ${c[state.lang]} (${cnt[c.id]||0})</button>`; });
-    $("filterRow").innerHTML = fh;
-    $("filterRow").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { state.filter=b.dataset.f; render(); }));
+
+    const tot = state.items.length, pct = tot ? Math.round(((bought.length + missed.length) / tot) * 100) : 0;
+    $("shopProgressText").textContent = tr.shopProg(bought.length, missed.length, tot);
+    $("shopProgressMeta").textContent = tr.shopProgPct(pct, pending.length);
+    $("shopProgressFill").style.width = `${pct}%`;
+    $("subPendingBtn").textContent = tr.subPending(pending.length); $("subPendingBtn").classList.toggle("active", state.shopSub==="pending");
+    $("subBoughtBtn").textContent = tr.subBought(bought.length); $("subBoughtBtn").classList.toggle("active", state.shopSub==="bought");
+    $("subMissBtn").textContent = tr.subMiss(missed.length); $("subMissBtn").classList.toggle("active", state.shopSub==="miss");
+
+    const showFilters = !isShop || state.shopSub === "pending";
+    $("filterRow").classList.toggle("hidden", !showFilters);
+    if (showFilters) {
+      const uc = pending.filter((i)=>i.urgent).length, cnt = {}; pending.forEach((i)=>{ cnt[i.cat]=(cnt[i.cat]||0)+1; });
+      let fh = `<button class="chip ${state.filter==="all"?"active":""}" data-f="all">${tr.all} (${pending.length})</button>`;
+      if (uc>0||state.filter==="urgent") fh += `<button class="chip urgent-chip ${state.filter==="urgent"?"active":""}" data-f="urgent">⚡ ${tr.urgent} (${uc})</button>`;
+      CATEGORIES.forEach((c) => { if (cnt[c.id]||state.filter===c.id) fh += `<button class="chip ${state.filter===c.id?"active":""}" data-f="${c.id}">${c.icon} ${c[state.lang]} (${cnt[c.id]||0})</button>`; });
+      $("filterRow").innerHTML = fh;
+      $("filterRow").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { state.filter=b.dataset.f; render(); }));
+    }
 
     const vis = pending.filter((i) => state.filter==="all" ? true : state.filter==="urgent" ? Boolean(i.urgent) : i.cat===state.filter);
-    $("unboughtList").innerHTML = vis.map((it, idx) => renderCard(it, idx+1)).join(""); bindCards($("unboughtList"));
-    $("emptyState").classList.toggle("hidden", vis.length>0 || (state.filter==="all" && (bought.length>0||missed.length>0)));
-    $("missSection").classList.toggle("hidden", missed.length===0);
-    $("missToggleBtn").textContent = `${state.showMiss?"▼":"▶"} ⚠️ ${tr.missTitle} (${missed.length})`;
-    $("missList").classList.toggle("hidden", !state.showMiss);
-    $("missList").innerHTML = state.showMiss ? missed.map((it,idx)=>renderCard(it,idx+1)).join("") : "";
-    if (state.showMiss) bindCards($("missList"));
-    $("boughtSection").classList.toggle("hidden", bought.length===0);
-    $("boughtToggleBtn").textContent = `${state.showBought?"▼":"▶"} ✅ ${tr.boughtTitle} (${bought.length})`;
-    $("boughtList").classList.toggle("hidden", !state.showBought);
-    $("boughtList").innerHTML = state.showBought ? bought.map((it,idx)=>renderCard(it,idx+1)).join("") : "";
-    if (state.showBought) bindCards($("boughtList"));
+    const showPending = !isShop || state.shopSub === "pending";
+    $("unboughtList").classList.toggle("hidden", !showPending);
+    $("unboughtList").innerHTML = showPending ? vis.map((it, idx) => renderCard(it, idx+1, isShop)).join("") : "";
+    if (showPending) bindCards($("unboughtList"));
+
+    const showMissSec = isShop ? (state.shopSub==="miss" && missed.length>0) : (missed.length>0);
+    const openMiss = isShop ? true : state.showMiss;
+    $("missSection").classList.toggle("hidden", !showMissSec);
+    $("missSection").classList.toggle("shop-flat", isShop);
+    $("missToggleBtn").textContent = `${isShop?"":(state.showMiss?"▼ ":"▶ ")}⚠️ ${tr.missTitle} (${missed.length})`;
+    $("missList").classList.toggle("hidden", !openMiss);
+    $("missList").innerHTML = showMissSec && openMiss ? missed.map((it,idx)=>renderCard(it,idx+1,isShop)).join("") : "";
+    if (showMissSec && openMiss) bindCards($("missList"));
+
+    const showBoughtSec = isShop ? (state.shopSub==="bought" && bought.length>0) : (bought.length>0);
+    const openBought = isShop ? true : state.showBought;
+    $("boughtSection").classList.toggle("hidden", !showBoughtSec);
+    $("boughtSection").classList.toggle("shop-flat", isShop);
+    $("boughtToggleBtn").textContent = `${isShop?"":(state.showBought?"▼ ":"▶ ")}✅ ${tr.boughtTitle} (${bought.length})`;
+    $("boughtList").classList.toggle("hidden", !openBought);
+    $("boughtList").innerHTML = showBoughtSec && openBought ? bought.map((it,idx)=>renderCard(it,idx+1,isShop)).join("") : "";
+    if (showBoughtSec && openBought) bindCards($("boughtList"));
+
+    // Empty state per mode/tab
+    let showEmpty = false, eIcon = "🧺", eText = tr.empty;
+    if (!isShop) {
+      showEmpty = vis.length === 0 && !(state.filter==="all" && (bought.length>0 || missed.length>0));
+    } else if (state.shopSub === "pending") {
+      showEmpty = vis.length === 0;
+      if (pending.length === 0 && (bought.length>0 || missed.length>0)) { eIcon="🎉"; eText=tr.shopDone; }
+      else { eIcon="🧺"; eText=tr.shopEmpty; }
+    } else if (state.shopSub === "bought") {
+      showEmpty = bought.length === 0; eIcon="✅"; eText=tr.emptyBought;
+    } else {
+      showEmpty = missed.length === 0; eIcon="👍"; eText=tr.emptyMiss;
+    }
+    $("emptyIcon").textContent = eIcon;
+    $("emptyText").textContent = eText;
+    $("emptyState").classList.toggle("hidden", !showEmpty);
   }
 
   function openReason(it) { reasonId=it.id; $("reasonItemLabel").textContent=`${it.name}${it.qty?` (${it.qty})`:""}`; $("customReasonInput").value=it.status==="unavailable"?(it.reason||""):""; $("reasonToPendingBtn").classList.toggle("hidden",it.status!=="unavailable"); renderReasons(); $("reasonModal").classList.add("show"); }
@@ -213,6 +276,13 @@
   $("confirmYesBtn").addEventListener("click", () => { const c=confirmCb; confirmCb=null; $("confirmModal").classList.remove("show"); if(c)c(); });
   $("langBtn").addEventListener("click", () => { state.lang=state.lang==="si"?"en":"si"; persist(); applyLang(); });
   $("quickNameSaveBtn").addEventListener("click", () => { const n=$("quickNameInput").value.trim(); if(!n)return; state.userName=n; persist(); render(); toast(t().savedName); });
+
+  $("modePlanBtn").addEventListener("click", () => { state.mode="plan"; persist(); render(); });
+  $("modeShopBtn").addEventListener("click", () => { state.mode="shop"; persist(); render(); });
+  $("subPendingBtn").addEventListener("click", () => { state.shopSub="pending"; render(); });
+  $("subBoughtBtn").addEventListener("click", () => { state.shopSub="bought"; render(); });
+  $("subMissBtn").addEventListener("click", () => { state.shopSub="miss"; render(); });
+
   $("urgentToggleBtn").addEventListener("click", () => { state.urgentAdd=!state.urgentAdd; $("urgentToggleBtn").classList.toggle("active", state.urgentAdd); });
   $("extraToggleBtn").addEventListener("click", () => { const o=$("extraRow").classList.toggle("show"); $("extraToggleBtn").textContent=o?t().hideNote:t().addNote; });
 
@@ -222,15 +292,15 @@
     $("itemName").value=""; $("itemNote").value=""; Object.assign(pickers.add,{unit:"",amt:"",custom:"",showCustom:false}); state.urgentAdd=false; $("urgentToggleBtn").classList.remove("active"); renderQty("add"); $("itemName").focus(); markChanged();
   });
 
-  $("missToggleBtn").addEventListener("click", () => { state.showMiss=!state.showMiss; render(); });
-  $("requeueAllBtn").addEventListener("click", () => { const c=state.items.filter((i)=>i.status==="unavailable").length; if(!c)return; ask(t().confirmRequeueAll, () => { saveUndo("labelRequeue"); const now=Date.now(); state.items.forEach((i)=>{if(i.status==="unavailable"){i.status="pending";i.reason="";i.updatedAt=now;i.updatedBy=state.userName;}}); markChanged(); toast(t().requeuedAllToast(c)); }); });
-  $("boughtToggleBtn").addEventListener("click", () => { state.showBought=!state.showBought; render(); });
+  $("missToggleBtn").addEventListener("click", () => { if(state.mode==="shop")return; state.showMiss=!state.showMiss; render(); });
+  $("requeueAllBtn").addEventListener("click", () => { const c=state.items.filter((i)=>i.status==="unavailable").length; if(!c)return; ask(t().confirmRequeueAll, () => { saveUndo("labelRequeue"); const now=Date.now(); state.items.forEach((i)=>{if(i.status==="unavailable"){i.status="pending";i.reason="";i.updatedAt=now;i.updatedBy=state.userName;}}); if(state.mode==="shop") state.shopSub="pending"; markChanged(); toast(t().requeuedAllToast(c)); }); });
+  $("boughtToggleBtn").addEventListener("click", () => { if(state.mode==="shop")return; state.showBought=!state.showBought; render(); });
   $("clearBoughtBtn").addEventListener("click", () => ask(t().confirmClearBought, () => { saveUndo("labelClearBought"); const now=Date.now(); state.items.filter((i)=>i.status==="bought").forEach((i)=>state.deleted.push([i.id,now])); state.items=state.items.filter((i)=>i.status!=="bought"); markChanged(); }));
 
   $("customReasonInput").addEventListener("input", renderReasons);
   $("reasonCancelBtn").addEventListener("click", () => { reasonId=null; $("reasonModal").classList.remove("show"); });
   $("reasonToPendingBtn").addEventListener("click", () => { const it=state.items.find((x)=>x.id===reasonId); if(it){it.status="pending";it.reason="";it.updatedAt=Date.now();it.updatedBy=state.userName;markChanged();} reasonId=null; $("reasonModal").classList.remove("show"); });
-  $("reasonSaveBtn").addEventListener("click", () => { const it=state.items.find((x)=>x.id===reasonId); if(it){it.status="unavailable";it.reason=$("customReasonInput").value.trim()||t().defaultMissReason;it.updatedAt=Date.now();it.updatedBy=state.userName;state.showMiss=true;markChanged();toast(t().savedMissToast);} reasonId=null; $("reasonModal").classList.remove("show"); });
+  $("reasonSaveBtn").addEventListener("click", () => { const it=state.items.find((x)=>x.id===reasonId); if(it){it.status="unavailable";it.reason=$("customReasonInput").value.trim()||t().defaultMissReason;it.updatedAt=Date.now();it.updatedBy=state.userName;if(state.mode==="plan")state.showMiss=true;markChanged();toast(t().savedMissToast);} reasonId=null; $("reasonModal").classList.remove("show"); });
 
   $("openSendBtn").addEventListener("click", () => { setTab("send"); $("syncModal").classList.add("show"); });
   $("openImportBtn").addEventListener("click", () => { $("importText").value=""; parsedInc=null; setTab("import"); $("syncModal").classList.add("show"); });
