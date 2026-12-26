@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='52' text-anchor='middle'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='52' text-anchor='middle'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E" />
   <title>අපේ බඩු ලිස්ට් එක • Family ShopList</title>
-  <link rel="stylesheet" href="style.css?v=2" data-asset="css" />
+  <link rel="stylesheet" href="style.css?v=3" data-asset="css" />
 </head>
 <body>
   <header class="app-header">
@@ -30,7 +30,22 @@
       <div class="name-row"><input id="quickNameInput" type="text" maxlength="24" /><button id="quickNameSaveBtn" class="btn btn-primary" type="button"></button></div>
     </section>
 
+    <div id="modeTabs" class="mode-tabs">
+      <button id="modePlanBtn" class="mode-tab active" type="button"></button>
+      <button id="modeShopBtn" class="mode-tab" type="button"><span id="modeShopLabel"></span><span id="shopBadge" class="tab-badge zero">0</span></button>
+    </div>
+
     <section id="summaryBar" class="summary-bar"></section>
+
+    <section id="shopHeader" class="shop-panel hidden">
+      <div class="prog-row"><span id="shopProgressText"></span><span id="shopProgressMeta" class="prog-meta"></span></div>
+      <div class="prog-track"><div id="shopProgressFill" class="prog-fill"></div></div>
+      <div class="sub-tabs">
+        <button id="subPendingBtn" class="sub-tab active" type="button"></button>
+        <button id="subBoughtBtn" class="sub-tab ok" type="button"></button>
+        <button id="subMissBtn" class="sub-tab miss" type="button"></button>
+      </div>
+    </section>
 
     <form id="addForm" class="card">
       <div class="add-main-row"><input id="itemName" type="text" maxlength="80" required /><button id="addSubmitBtn" class="btn btn-primary" type="submit" aria-label="Add">+</button></div>
@@ -42,7 +57,7 @@
 
     <div id="filterRow" class="filter-row"></div>
     <div id="unboughtList" class="list-stack"></div>
-    <div id="emptyState" class="empty-state hidden"><div class="empty-icon">🧺</div><div id="emptyText"></div></div>
+    <div id="emptyState" class="empty-state hidden"><div id="emptyIcon" class="empty-icon">🧺</div><div id="emptyText"></div></div>
 
     <div id="missSection" class="section-block hidden">
       <div class="section-header"><button id="missToggleBtn" class="section-toggle miss" type="button"></button><button id="requeueAllBtn" class="btn btn-soft btn-sm" type="button"></button></div>
@@ -120,8 +135,8 @@
 
   <div id="toast" class="toast"></div>
   <script type="application/json" id="embedded-list-data">{"v":2,"lang":"si","savedAt":0,"by":"","items":[],"deleted":[]}</script>
-  <script src="data.js?v=2" data-asset="data"></script>
-  <script src="sync.js?v=2" data-asset="sync"></script>
-  <script src="app.js?v=2" data-asset="app"></script>
+  <script src="data.js?v=3" data-asset="data"></script>
+  <script src="sync.js?v=3" data-asset="sync"></script>
+  <script src="app.js?v=3" data-asset="app"></script>
 </body>
 </html>
